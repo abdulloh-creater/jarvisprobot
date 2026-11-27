@@ -40,7 +40,7 @@ AGENTS_FILE = BASE_DIR / "agents_config.json"
 
 load_dotenv(ENV_PATH, override=True)
 
-app = FastAPI(title="JARVIS OS Command Centre", version="3.0.0")
+app = FastAPI(title="JARVIS OS Command Centre", version="3.1.0")
 
 allowed_origins = os.getenv("JARVIS_ALLOWED_ORIGINS", "*").split(",")
 app.add_middleware(
@@ -402,6 +402,38 @@ def try_local_pc_action(message: str) -> Optional[Tuple[str, str]]:
     return None
 
 
+
+async def try_social_action(message: str) -> Optional[Tuple[str, str]]:
+    """Ijtimoiy tarmoqlarni tekshirish va avtomatik post joylash (social_agent.py orqali)."""
+    try:
+        from social_agent import SocialMediaAgent
+    except Exception:
+        return None
+
+    m = message.lower().strip()
+    sm = SocialMediaAgent()
+
+    # 1. Ijtimoiy tarmoqlarni tekshirish / statistika
+    if any(w in m for w in ["ijtimoiy tarmoq", "statistika", "obunachi", "instagramni tekshir", "youtube tekshir", "kanalni tekshir", "social audit"]):
+        report = await sm.full_social_audit()
+        return "strateg", report
+
+    # 2. Telegram kanalga avtomatik post joylash (masalan: "telegram kanalga post joyla: Assalomu alaykum...")
+    if ("kanal" in m or "telegram" in m) and any(w in m for w in ["post joyla", "post chiqar", "yubor", "nashr"]):
+        parts = message.split(":", 1)
+        post_text = parts[1].strip() if len(parts) > 1 else re.sub(
+            r".*?(post joyla|post chiqar|nashr qil|yubor)", "", message, flags=re.I
+        ).strip(" :,-")
+        if not post_text:
+            return "strateg", "Post matnini ikki nuqtadan keyin yozing. Masalan: Telegram kanalga post joyla: Bugungi yangiliklar!"
+        res = await sm.telegram_publish_post(post_text)
+        if res.get("ok"):
+            return "strateg", f"Telegram kanalga post muvaffaqiyatli joylandi!\nMatn: {post_text[:180]}"
+        return "strateg", f"Telegram kanalga joylashda xato: {res.get('error') or res.get('description')}"
+
+    return None
+
+
 def get_system_audit_text() -> str:
     reload_env()
     total, used, free = shutil.disk_usage(BASE_DIR)
@@ -640,7 +672,7 @@ async def evolve_single_agent(agent: Dict[str, Any], lang: str = "uz") -> Dict[s
 async def health() -> Dict[str, Any]:
     reload_env()
     return {
-        "version": "3.0.0",
+        "version": "3.1.0",
         "status": "online",
         "cloud_mode": os.getenv("JARVIS_CLOUD_MODE", "false").lower() == "true",
         "provider": os.getenv("LLM_PROVIDER", "gemini"),
@@ -765,9 +797,13 @@ async def chat(req: ChatRequest) -> Dict[str, Any]:
     t0 = time.perf_counter()
     handoff_from = ""
 
-    # 1. Avval real kompyuter fayl/dastur/sayt amallarini tekshiramiz
-    local_act = try_local_pc_action(req.message)
-    if local_act:
+    # 1. Avval ijtimoiy tarmoq va real kompyuter amallarini tekshiramiz
+    social_act = await try_social_action(req.message)
+    local_act = None if social_act else try_local_pc_action(req.message)
+    if social_act:
+        target_id, reply = social_act
+        used_provider = "social-api"
+    elif local_act:
         target_id, reply = local_act
         used_provider = "pc-action"
     else:

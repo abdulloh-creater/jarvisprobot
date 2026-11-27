@@ -1,0 +1,10 @@
+{
+  "name": "JARVIS OS Command Centre",
+  "short_name": "JARVIS OS",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#050a14",
+  "theme_color": "#0ea5e9",
+  "description": "Kompyuter va telefon uchun yagona ovozli AI agentlar jamoasi",
+  "icons": []
+}

@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>JARVIS OS v3.0 — O'z-o'zini Rivojlantiruvchi AI Agentlar</title>
+  <link rel="manifest" href="/static/manifest.json" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+    * { box-sizing: border-box; }
+    html, body { background-color: #050a14; }
+    body {
+      margin: 0;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #050a14;
+      color: #e2e8f0;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    .font-mono-code { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+    .glass-panel {
+      background: rgba(13, 23, 42, 0.82);
+      border: 1px solid rgba(56, 189, 248, 0.24);
+      backdrop-filter: blur(14px);
+    }
+    .agent-card { transition: transform 0.2s ease, border-color 0.2s ease; }
+    .agent-card:hover { transform: translateY(-2px); border-color: rgba(56, 189, 248, 0.55); }
+    .hud-grid-bg {
+      background-image:
+        linear-gradient(rgba(56, 189, 248, 0.05) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(56, 189, 248, 0.05) 1px, transparent 1px);
+      background-size: 32px 32px;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-thumb { background: rgba(56, 189, 248, 0.35); border-radius: 999px; }
+    @keyframes pulseRing { 0%, 100% { opacity: 0.45; transform: scale(1); } 50% { opacity: 1; transform: scale(1.06); } }
+    .pulse-ring { animation: pulseRing 2.2s infinite ease-in-out; }
+  </style>
+</head>
+<body class="hud-grid-bg pb-20 md:pb-6">
+
+  <header class="sticky top-0 z-30 glass-panel border-b border-sky-500/20 px-4 py-3">
+    <div class="max-w-7xl mx-auto flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-full bg-sky-500/15 border border-sky-400/50 flex items-center justify-center shrink-0">
+          <i data-lucide="cpu" class="w-5 h-5 text-sky-400"></i>
+        </div>
+        <div class="truncate">
+          <div class="flex items-center gap-2">
+            <h1 class="text-sm sm:text-base font-bold tracking-wider text-white">JARVIS OS <span class="text-sky-400 text-xs">v3.0</span></h1>
+            <span class="text-[11px] font-mono-code px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/30">ONLINE</span>
+          </div>
+          <p class="text-[11px] text-slate-400 truncate">Kompyuter + Telefon · O'z-o'zini rivojlantiruvchi 9 Agent</p>
+        </div>
+      </div>
+
+      <nav class="hidden md:flex items-center gap-1 bg-slate-900/70 p-1 rounded-xl border border-slate-700/60">
+        <button id="navHudDesktop" type="button" data-tab="hud" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-sky-500/20 text-sky-300 flex items-center gap-1.5">
+          <i data-lucide="radar" class="w-3.5 h-3.5"></i> HUD
+        </button>
+        <button id="navOfficeDesktop" type="button" data-tab="office" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white flex items-center gap-1.5">
+          <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i> AI Ofis (9)
+        </button>
+        <button id="navIdeasDesktop" type="button" data-tab="ideas" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white flex items-center gap-1.5">
+          <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Yangilik &amp; G'oyalar
+        </button>
+        <button id="navSettingsDesktop" type="button" data-tab="settings" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white flex items-center gap-1.5">
+          <i data-lucide="volume-2" class="w-3.5 h-3.5"></i> Ovoz &amp; Sozlama
+        </button>
+      </nav>
+
+      <div class="flex items-center gap-2">
+        <button id="btnEvolveTop" type="button" class="px-3 py-1.5 rounded-lg bg-violet-500/20 border border-violet-400/40 text-violet-200 hover:bg-violet-500/30 text-xs font-semibold flex items-center gap-1.5">
+          <i data-lucide="brain" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Yangilik o'rganish</span>
+        </button>
+        <button id="btnAssembleTop" type="button" class="px-3 py-1.5 rounded-lg bg-amber-500/15 border border-amber-400/40 text-amber-300 hover:bg-amber-500/25 text-xs font-semibold flex items-center gap-1.5">
+          <i data-lucide="zap" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Uyg'otish</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div id="toastBox" class="fixed top-16 right-4 z-50 hidden max-w-xs glass-panel rounded-xl px-4 py-2.5 text-xs text-sky-100 shadow-xl border-sky-400/50"></div>
+
+  <main class="max-w-7xl mx-auto px-3 sm:px-5 pt-4 space-y-5">
+
+    <!-- VIEW 1: HUD -->
+    <section id="view-hud" class="space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div class="lg:col-span-7 glass-panel rounded-2xl p-4 sm:p-5 flex flex-col justify-between">
+          <div class="flex items-center justify-between text-xs font-mono-code text-slate-400">
+            <span>REJIM: AVTOMATIK ORKESTRATOR · GEMINI 3.0</span>
+            <span id="hudClock" class="text-sky-300">00:00:00</span>
+          </div>
+
+          <div class="my-3 flex flex-col items-center justify-center">
+            <canvas id="reactorCanvas" width="320" height="240" class="w-full max-w-[320px] h-[220px] sm:h-[240px]"></canvas>
+            <div class="text-center -mt-2">
+              <div id="activeAgentTitle" class="text-lg font-bold tracking-widest text-sky-300">JARVIS</div>
+              <div id="hudStatusText" class="text-xs text-slate-400 mt-0.5">Buyruq kutmoqda · Yozing yoki mikrofonni bosing</div>
+            </div>
+          </div>
+
+          <form id="cmdForm" class="flex items-center gap-2">
+            <button id="btnMic" type="button" class="shrink-0 w-11 h-11 rounded-xl bg-sky-500/20 border border-sky-400/50 text-sky-300 hover:bg-sky-500/30 flex items-center justify-center">
+              <i data-lucide="mic" class="w-5 h-5"></i>
+            </button>
+            <input id="cmdInput" type="text" autocomplete="off" placeholder="Buyruq yozing..." class="w-full bg-slate-900/90 border border-slate-700/80 focus:border-sky-400 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 outline-none" />
+            <button id="btnSend" type="submit" class="shrink-0 px-4 h-11 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-sm flex items-center gap-1.5">
+              <i data-lucide="send" class="w-4 h-4"></i>
+              <span class="hidden sm:inline">Yuborish</span>
+            </button>
+          </form>
+        </div>
+
+        <div class="lg:col-span-5 flex flex-col gap-4">
+          <div class="glass-panel rounded-2xl p-4 flex-1 flex flex-col min-h-[250px] max-h-[330px]">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-semibold uppercase tracking-wider text-sky-300 flex items-center gap-1.5">
+                <i data-lucide="terminal" class="w-3.5 h-3.5"></i> Jonli Buyruqlar Jurnali
+              </span>
+              <button id="btnClearLog" type="button" class="text-[11px] text-slate-400 hover:text-white">Tozalash</button>
+            </div>
+            <div id="terminalLog" class="flex-1 overflow-y-auto space-y-2.5 pr-1 text-xs"></div>
+          </div>
+
+          <div class="glass-panel rounded-2xl p-4">
+            <div class="flex items-center justify-between mb-2.5">
+              <span class="text-xs font-semibold uppercase tracking-wider text-emerald-300 flex items-center gap-1.5">
+                <i data-lucide="calendar-clock" class="w-3.5 h-3.5"></i> Kun Tartibi (FRIDAY)
+              </span>
+              <button id="btnToggleEventForm" type="button" class="text-[11px] px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-400/30">+ Qo'shish</button>
+            </div>
+            <form id="eventForm" class="hidden mb-2.5 flex gap-1.5">
+              <input id="evTime" type="text" placeholder="14:00" class="w-16 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs text-white outline-none" required />
+              <input id="evTitle" type="text" placeholder="Vazifa yoki uchrashuv" class="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs text-white outline-none" required />
+              <button type="submit" class="px-2.5 py-1 rounded-lg bg-emerald-500 text-slate-950 font-semibold text-xs">Saqlash</button>
+            </form>
+            <div id="calendarList" class="space-y-1.5 max-h-[140px] overflow-y-auto"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="glass-panel rounded-2xl p-3.5">
+        <div class="flex items-center justify-between mb-2.5">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-300">Agentlar Holati (Ovoz: ♀ Ayol / ♂ Erkak)</span>
+          <span id="totalTasksBadge" class="text-[11px] font-mono-code text-sky-300">Jami vazifalar: 0</span>
+        </div>
+        <div id="agentStrip" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-9 gap-2"></div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: AI OFIS -->
+    <section id="view-office" class="hidden space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold text-white">AI Agentlar Virtual Ofisi</h2>
+          <p class="text-xs text-slate-400">Har bir agent o'z ovozi, bilimi va kabinetiga ega</p>
+        </div>
+        <input id="agentSearch" type="text" placeholder="Agent yoki skill qidirish..." class="bg-slate-900/90 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white outline-none" />
+      </div>
+      <div id="officeGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5"></div>
+    </section>
+
+    <!-- VIEW 3: O'Z-O'ZINI RIVOJLANTIRISH & YANGI G'OYALAR -->
+    <section id="view-ideas" class="hidden space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold text-white">Agentlar O'zlashtirgan Yangiliklar va Yangi G'oyalar</h2>
+          <p class="text-xs text-slate-400">Agentlar internetdan o'z sohasi bo'yicha yangiliklarni o'qiydi, xotirasiga saqlaydi va sizga amaliy g'oyalar taklif qiladi</p>
+        </div>
+        <button id="btnEvolveAll" type="button" class="px-4 py-2 rounded-xl bg-violet-500 hover:bg-violet-400 text-white font-semibold text-xs flex items-center gap-1.5">
+          <i data-lucide="sparkles" class="w-4 h-4"></i> Hozir Yangiliklarni O'rganish
+        </button>
+      </div>
+      <div id="knowledgeGrid" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
+    </section>
+
+    <!-- VIEW 4: OVOZ & SOZLAMALAR -->
+    <section id="view-settings" class="hidden space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="glass-panel rounded-2xl p-5 space-y-4">
+          <h2 class="text-sm font-bold uppercase tracking-wider text-sky-300 flex items-center gap-2">
+            <i data-lucide="sliders" class="w-4 h-4"></i> AI Model va Umumiy Til Sozlamasi
+          </h2>
+
+          <div class="space-y-1.5">
+            <label for="selProvider" class="text-xs text-slate-400 block">Asosiy AI Provayder</label>
+            <select id="selProvider" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white outline-none">
+              <option value="gemini">Google Gemini 3.0 Flash (Tavsiya etiladi)</option>
+              <option value="openai">OpenAI (gpt-4o-mini)</option>
+              <option value="claude">Anthropic Claude (claude-3-5-sonnet)</option>
+              <option value="ollama">Lokal Ollama — Hulk (Oflayn)</option>
+            </select>
+          </div>
+
+          <div class="space-y-1.5">
+            <label for="selLang" class="text-xs text-slate-400 block">Tizim va Ovoz Tili (Avtomatik ayol/erkak ovozga moslashadi)</label>
+            <select id="selLang" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white outline-none">
+              <option value="uz-UZ">O'zbek tili (Sardor ♂ / Madina ♀)</option>
+              <option value="ru-RU">Rus tili (Dmitry ♂ / Svetlana ♀)</option>
+              <option value="en-US">Ingliz tili (Ryan ♂ / Jenny ♀)</option>
+            </select>
+          </div>
+
+          <div class="space-y-1.5">
+            <label for="selVoiceEngine" class="text-xs text-slate-400 block">Ovoz Dvigateli</label>
+            <select id="selVoiceEngine" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white outline-none">
+              <option value="edge">Edge-TTS Neyron (Bepul, O'zbek/Rus/Ingliz)</option>
+              <option value="elevenlabs">ElevenLabs (Premium, George ♂ / Alice ♀)</option>
+            </select>
+          </div>
+
+          <div class="flex items-center justify-between pt-1">
+            <div>
+              <div class="text-sm font-medium text-white">Ovozli Javob (TTS)</div>
+              <div class="text-xs text-slate-400">Har bir agent o'ziga biriktirilgan ovozda gapiradi</div>
+            </div>
+            <button id="toggleTts" type="button" class="w-12 h-6 rounded-full bg-sky-500 relative transition">
+              <span id="toggleTtsDot" class="absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-white transition"></span>
+            </button>
+          </div>
+
+          <div class="pt-2 flex flex-wrap gap-2">
+            <button id="btnCheckHealth" type="button" class="px-3.5 py-2 rounded-xl bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 text-xs font-medium">
+              🩺 API holatini tekshirish
+            </button>
+          </div>
+          <div id="healthBox" class="hidden p-3 rounded-xl bg-slate-900/90 border border-slate-800 text-xs font-mono-code text-slate-300"></div>
+        </div>
+
+        <!-- Per-Agent Voice Assignment -->
+        <div class="glass-panel rounded-2xl p-5 space-y-3">
+          <h2 class="text-sm font-bold uppercase tracking-wider text-emerald-300 flex items-center gap-2">
+            <i data-lucide="users" class="w-4 h-4"></i> Barcha Agentlar Ovoz Taqsimoti
+          </h2>
+          <p class="text-xs text-slate-400">Standart: <b>FRIDAY</b> va <b>DIZAYNER</b> ayol ovozida, qolganlari erkak ovozida. Istalganini o'zgartirib sinab ko'ring:</p>
+          <div id="agentVoicesList" class="space-y-2 max-h-[340px] overflow-y-auto pr-1"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Agent Cabinet Modal -->
+  <div id="agentModal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="glass-panel rounded-2xl w-full max-w-lg max-h-[88vh] overflow-y-auto p-5 space-y-4 border-sky-400/40">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div id="modalColorDot" class="w-10 h-10 rounded-xl flex items-center justify-center text-slate-950 font-bold text-sm"></div>
+          <div>
+            <h3 id="modalAgentName" class="text-base font-bold text-white"></h3>
+            <p id="modalAgentRole" class="text-xs text-slate-400"></p>
+          </div>
+        </div>
+        <button id="btnCloseModal" type="button" class="p-1.5 rounded-lg bg-slate-800 text-slate-300">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="flex gap-2">
+        <button id="btnModalEvolve" type="button" class="flex-1 py-2 rounded-xl bg-violet-500/20 border border-violet-400/40 text-violet-200 text-xs font-semibold">
+          🧠 Shu agent yangilik o'rgansin
+        </button>
+        <button id="btnModalTestVoice" type="button" class="px-3 py-2 rounded-xl bg-sky-500/20 border border-sky-400/40 text-sky-200 text-xs font-semibold">
+          🔊 Ovozini eshitish
+        </button>
+      </div>
+      <div>
+        <div class="text-xs font-semibold text-slate-300 mb-1.5">Bajarilgan Ishlar</div>
+        <div id="modalHistory" class="space-y-1.5 max-h-32 overflow-y-auto text-xs"></div>
+      </div>
+      <form id="modalTaskForm" class="flex gap-2 pt-1">
+        <input id="modalTaskInput" type="text" placeholder="Ushbu agentga vazifa bering..." class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white outline-none" required />
+        <button type="submit" class="px-4 py-2 rounded-xl bg-sky-500 text-slate-950 font-semibold text-xs">Bajarish</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Mobile Bottom Nav -->
+  <nav class="md:hidden fixed bottom-0 left-0 right-0 z-40 glass-panel border-t border-sky-500/20 px-1 py-2 grid grid-cols-4 gap-1">
+    <button id="navHudMobile" type="button" data-tab="hud" class="tab-btn flex flex-col items-center py-1 rounded-xl text-sky-300 bg-sky-500/15">
+      <i data-lucide="radar" class="w-4 h-4"></i><span class="text-[10px] mt-0.5">HUD</span>
+    </button>
+    <button id="navOfficeMobile" type="button" data-tab="office" class="tab-btn flex flex-col items-center py-1 rounded-xl text-slate-400">
+      <i data-lucide="layout-grid" class="w-4 h-4"></i><span class="text-[10px] mt-0.5">Ofis</span>
+    </button>
+    <button id="navIdeasMobile" type="button" data-tab="ideas" class="tab-btn flex flex-col items-center py-1 rounded-xl text-slate-400">
+      <i data-lucide="sparkles" class="w-4 h-4"></i><span class="text-[10px] mt-0.5">G'oyalar</span>
+    </button>
+    <button id="navSettingsMobile" type="button" data-tab="settings" class="tab-btn flex flex-col items-center py-1 rounded-xl text-slate-400">
+      <i data-lucide="volume-2" class="w-4 h-4"></i><span class="text-[10px] mt-0.5">Ovoz</span>
+    </button>
+  </nav>
+
+  <script>
+    const state = {
+      activeTab: 'hud',
+      selectedAgentId: 'jarvis',
+      modalAgentId: null,
+      provider: 'gemini',
+      lang: 'uz-UZ',
+      voiceEngine: 'edge',
+      ttsEnabled: true,
+      hudPhase: 'idle',
+      listening: false,
+      agents: [],
+      events: [],
+      logs: [],
+      knowledge: []
+    };
+
+    try {
+      const s = JSON.parse(localStorage.getItem('jarvis_os_v21') || '{}');
+      if (s.provider) state.provider = s.provider;
+      if (s.lang) state.lang = s.lang;
+      if (s.voiceEngine) state.voiceEngine = s.voiceEngine;
+      if (typeof s.ttsEnabled === 'boolean') state.ttsEnabled = s.ttsEnabled;
+    } catch (e) {}
+
+    function savePrefs() {
+      try {
+        localStorage.setItem('jarvis_os_v21', JSON.stringify({
+          provider: state.provider, lang: state.lang, voiceEngine: state.voiceEngine, ttsEnabled: state.ttsEnabled
+        }));
+      } catch (e) {}
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toastBox');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.add('hidden'), 3600);
+    }
+
+    let currentAudio = null;
+    async function speakText(text, agentId = 'jarvis') {
+      if (!state.ttsEnabled || !text) return;
+      if (currentAudio) { currentAudio.pause(); currentAudio = null; }
+      try {
+        const r = await fetch('/api/tts', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            text,
+            lang: state.lang.slice(0, 2),
+            agent_id: agentId,
+            voice_engine: state.voiceEngine
+          })
+        });
+        if (r.headers.get('content-type')?.startsWith('audio/')) {
+          const blob = await r.blob();
+          const url = URL.createObjectURL(blob);
+          currentAudio = new Audio(url);
+          state.hudPhase = 'speaking';
+          currentAudio.onended = () => { state.hudPhase = 'idle'; URL.revokeObjectURL(url); updateHudStatus('Buyruq kutmoqda'); };
+          await currentAudio.play();
+          return;
+        }
+      } catch (e) {}
+    }
+
+    function updateHudStatus(text) {
+      document.getElementById('hudStatusText').textContent = text;
+    }
+
+    async function loadAllData() {
+      try {
+        const [agRes, evRes, tkRes, knRes] = await Promise.all([
+          fetch('/api/agents'), fetch('/api/events'), fetch('/api/tasks?limit=20'), fetch('/api/knowledge?limit=20')
+        ]);
+        if (agRes.ok) state.agents = await agRes.json();
+        if (evRes.ok) state.events = await evRes.json();
+        if (knRes.ok) state.knowledge = await knRes.json();
+        if (tkRes.ok) {
+          const tasks = await tkRes.json();
+          state.logs = tasks.map(t => {
+            const ag = state.agents.find(a => a.id === t.agent_id);
+            return { agent: ag ? ag.name : t.agent_id.toUpperCase(), color: ag ? ag.color : '#38bdf8', text: t.response, time: (t.created_at || '').slice(11, 16) };
+          });
+        }
+      } catch (e) { showToast('Serverga ulanishda xato'); }
+      renderAll();
+    }
+
+    async function executeCommand(msg, forcedAgentId = null) {
+      const cleanMsg = msg.trim();
+      if (!cleanMsg) return;
+      state.hudPhase = 'thinking';
+      updateHudStatus('AI javob tayyorlamoqda...');
+      addLog('SIZ', '#94a3b8', cleanMsg);
+
+      try {
+        const r = await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message: cleanMsg, agent_id: forcedAgentId || 'auto', provider: state.provider, lang: state.lang.slice(0, 2) })
+        });
+        const data = await r.json();
+        const ag = state.agents.find(a => a.id === data.agent_id) || state.agents[0];
+        if (ag) {
+          state.selectedAgentId = ag.id;
+          document.getElementById('activeAgentTitle').textContent = ag.name;
+          document.getElementById('activeAgentTitle').style.color = ag.color;
+        }
+        const handoff = data.handoff_from ? ` (${data.handoff_from} → ${data.agent_name})` : '';
+        const badge = data.provider_used ? ` [${data.provider_used.toUpperCase()}]` : '';
+        addLog((data.agent_name || 'JARVIS') + handoff + badge, ag ? ag.color : '#38bdf8', data.response || '');
+        state.hudPhase = 'idle';
+        updateHudStatus(`${data.agent_name || 'JARVIS'} javob berdi · Tayyor`);
+        await loadAllData();
+        speakText(data.response || '', data.agent_id || 'jarvis');
+      } catch (e) {
+        state.hudPhase = 'idle';
+        addLog('TIZIM', '#ef4444', 'Server xatosi: ' + e.message);
+      }
+    }
+
+    async function runEvolve(agentId = null) {
+      showToast("Agentlar internetdan yangiliklarni o'rganib, g'oyalar shakllantirmoqda...");
+      state.hudPhase = 'thinking';
+      updateHudStatus("Yangiliklar o'rganilmoqda...");
+      try {
+        const r = await fetch('/api/evolve', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ agent_id: agentId, lang: state.lang.slice(0, 2) })
+        });
+        const d = await r.json();
+        await loadAllData();
+        switchTab('ideas');
+        showToast(`${d.evolved} ta agent yangi bilim va g'oya shakllantirdi!`);
+        if (d.items && d.items.length) {
+          speakText(`${d.items[0].agent_name} yangi g'oya tayyorladi: ${d.items[0].proactive_idea}`, d.items[0].agent_id);
+        }
+      } catch (e) { showToast('Yangiliklarni yuklashda xato'); }
+      state.hudPhase = 'idle';
+      updateHudStatus('Buyruq kutmoqda');
+    }
+
+    function addLog(agent, color, text) {
+      state.logs.unshift({ agent, color, text, time: new Date().toTimeString().slice(0, 5) });
+      if (state.logs.length > 40) state.logs.pop();
+      renderLogs();
+    }
+
+    async function runAssemble() {
+      switchTab('hud');
+      state.hudPhase = 'assemble';
+      for (const a of state.agents) {
+        state.selectedAgentId = a.id;
+        document.getElementById('activeAgentTitle').textContent = a.name;
+        document.getElementById('activeAgentTitle').style.color = a.color;
+        updateHudStatus(`${a.name} (${a.gender === 'female' ? '♀ Ayol ovozi' : '♂ Erkak ovozi'}) [ONLINE]`);
+        renderAgentStrip();
+        await new Promise(r => setTimeout(r, 340));
+      }
+      state.hudPhase = 'idle';
+      speakText("Barcha sakkizta agent ishga tayyor.", "jarvis");
+    }
+
+    let recognition = null;
+    function toggleVoiceInput() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) { showToast("Brauzer mikrofonni qo'llab-quvvatlamaydi."); return; }
+      if (state.listening && recognition) { recognition.stop(); return; }
+      recognition = new SR();
+      recognition.lang = state.lang;
+      recognition.onstart = () => { state.listening = true; state.hudPhase = 'listening'; document.getElementById('btnMic').classList.add('pulse-ring', 'bg-rose-500/30'); updateHudStatus('Tinglamoqdaman...'); };
+      recognition.onresult = (e) => { const txt = e.results[0][0].transcript; document.getElementById('cmdInput').value = txt; executeCommand(txt); };
+      recognition.onend = () => { state.listening = false; state.hudPhase = 'idle'; document.getElementById('btnMic').classList.remove('pulse-ring', 'bg-rose-500/30'); updateHudStatus('Buyruq kutmoqda'); };
+      recognition.start();
+    }
+
+    function switchTab(tab) {
+      state.activeTab = tab;
+      ['hud', 'office', 'ideas', 'settings'].forEach(t => document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab));
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const act = btn.dataset.tab === tab;
+        btn.classList.toggle('bg-sky-500/20', act);
+        btn.classList.toggle('text-sky-300', act);
+      });
+    }
+
+    function renderLogs() {
+      const box = document.getElementById('terminalLog');
+      if (!state.logs.length) {
+        box.innerHTML = `<div class="h-full flex items-center justify-center text-slate-500 text-center py-10">Hali buyruq berilmagan.<br/>Pastdan yozing yoki mikrofondan gapiring.</div>`;
+        return;
+      }
+      box.innerHTML = state.logs.map(i => `
+        <div class="p-2.5 rounded-xl bg-slate-900/75 border border-slate-800/90">
+          <div class="flex items-center justify-between mb-0.5">
+            <span class="font-mono-code font-semibold text-[11px]" style="color:${i.color}">${i.agent}</span>
+            <span class="text-[10px] text-slate-500 font-mono-code">${i.time}</span>
+          </div>
+          <p class="text-slate-200 leading-relaxed whitespace-pre-wrap">${i.text}</p>
+        </div>
+      `).join('');
+    }
+
+    function renderCalendar() {
+      const box = document.getElementById('calendarList');
+      if (!state.events.length) {
+        box.innerHTML = `<div class="text-xs text-slate-500 text-center py-4">Hali vazifa yoki uchrashuv yo'q.</div>`;
+        return;
+      }
+      box.innerHTML = state.events.map(ev => `
+        <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-slate-900/70 border border-slate-800 text-xs">
+          <div class="flex items-center gap-2 min-w-0"><span class="font-mono-code text-sky-300">${ev.event_time}</span><span class="truncate">${ev.title}</span></div>
+          <button type="button" data-del-ev="${ev.id}" class="text-slate-500 hover:text-rose-400">✕</button>
+        </div>
+      `).join('');
+    }
+
+    function renderAgentStrip() {
+      const total = state.agents.reduce((s, a) => s + (a.task_count || 0), 0);
+      document.getElementById('totalTasksBadge').textContent = `Jami vazifalar: ${total}`;
+      document.getElementById('agentStrip').innerHTML = state.agents.map(a => `
+        <button type="button" data-select-agent="${a.id}" class="text-left p-2.5 rounded-xl border transition ${state.selectedAgentId === a.id ? 'bg-sky-500/15 border-sky-400/60' : 'bg-slate-900/70 border-slate-800'}">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px]">${a.gender === 'female' ? '♀' : '♂'}</span>
+            <span class="text-[10px] font-mono-code text-slate-400">${a.task_count || 0}</span>
+          </div>
+          <div class="text-xs font-bold text-white mt-0.5 truncate">${a.name}</div>
+          <div class="text-[10px] text-slate-400 truncate">${a.role}</div>
+        </button>
+      `).join('');
+    }
+
+    function renderOfficeGrid() {
+      const q = (document.getElementById('agentSearch').value || '').toLowerCase().trim();
+      const filtered = state.agents.filter(a => !q || a.name.toLowerCase().includes(q) || a.role.toLowerCase().includes(q));
+      document.getElementById('officeGrid').innerHTML = filtered.map(a => `
+        <div data-open-cabinet="${a.id}" class="agent-card cursor-pointer glass-panel rounded-2xl p-4 flex flex-col justify-between gap-3">
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <div class="w-10 h-10 rounded-xl flex items-center justify-center font-bold text-slate-950 text-xs" style="background:${a.color}">${a.name.slice(0,2)}</div>
+              <div>
+                <div class="text-sm font-bold text-white">${a.name} <span class="text-xs font-normal text-sky-300">${a.gender === 'female' ? '♀ Ayol' : '♂ Erkak'}</span></div>
+                <div class="text-[11px] text-slate-400">${a.role}</div>
+              </div>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-1">${(a.skills||[]).slice(0,3).map(s => `<span class="text-[10px] px-2 py-0.5 rounded bg-slate-800 text-slate-300">${s}</span>`).join('')}</div>
+          <div class="flex items-center justify-between pt-2 border-t border-slate-800 text-[11px] text-slate-400">
+            <span>${a.task_count||0} vazifa · ${a.knowledge_count||0} bilim</span>
+            <span class="text-sky-300">Kabinet →</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderKnowledge() {
+      const grid = document.getElementById('knowledgeGrid');
+      if (!state.knowledge.length) {
+        grid.innerHTML = `<div class="col-span-full glass-panel rounded-2xl p-8 text-center text-sm text-slate-400">Hali yangilik o'rganilmagan. Yuqoridagi <b>"Hozir Yangiliklarni O'rganish"</b> tugmasini bosing — agentlar o'z yo'nalishi bo'yicha bugungi yangiliklarni topib, sizga yangi g'oyalar beradi.</div>`;
+        return;
+      }
+      grid.innerHTML = state.knowledge.map(k => `
+        <div class="glass-panel rounded-2xl p-4 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold font-mono-code" style="color:${k.color}">${k.agent_name}</span>
+            <span class="text-[10px] text-slate-500 font-mono-code">${(k.created_at||'').replace('T',' ')}</span>
+          </div>
+          <div class="text-xs text-slate-300"><b class="text-sky-300">O'zlashtirilgan yangilik:</b> ${k.trend_summary}</div>
+          <div class="p-2.5 rounded-xl bg-violet-500/10 border border-violet-400/30 text-xs text-violet-100"><b class="text-violet-300">💡 Yangi g'oya:</b> ${k.proactive_idea}</div>
+        </div>
+      `).join('');
+    }
+
+    function renderAgentVoicesList() {
+      const box = document.getElementById('agentVoicesList');
+      box.innerHTML = state.agents.map(a => `
+        <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-900/80 border border-slate-800">
+          <div class="min-w-0">
+            <div class="text-xs font-bold text-white">${a.name} <span class="text-slate-400 font-normal">(${a.role})</span></div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <select data-gender-agent="${a.id}" class="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-xs text-white outline-none">
+              <option value="female" ${a.gender === 'female' ? 'selected' : ''}>♀ Ayol ovozi</option>
+              <option value="male" ${a.gender !== 'female' ? 'selected' : ''}>♂ Erkak ovozi</option>
+            </select>
+            <button type="button" data-test-agent-voice="${a.id}" class="px-2 py-1 rounded-lg bg-sky-500/20 text-sky-300 text-xs">🔊</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderSettingsUI() {
+      document.getElementById('selProvider').value = state.provider;
+      document.getElementById('selLang').value = state.lang;
+      document.getElementById('selVoiceEngine').value = state.voiceEngine;
+      const dot = document.getElementById('toggleTtsDot');
+      const btn = document.getElementById('toggleTts');
+      btn.classList.toggle('bg-sky-500', state.ttsEnabled);
+      btn.classList.toggle('bg-slate-700', !state.ttsEnabled);
+      dot.style.transform = state.ttsEnabled ? 'translateX(0)' : 'translateX(-24px)';
+    }
+
+    function renderAll() {
+      renderLogs(); renderCalendar(); renderAgentStrip(); renderOfficeGrid(); renderKnowledge(); renderAgentVoicesList(); renderSettingsUI();
+    }
+
+    function openAgentModal(id) {
+      const a = state.agents.find(x => x.id === id);
+      if (!a) return;
+      state.modalAgentId = id;
+      document.getElementById('modalColorDot').style.background = a.color;
+      document.getElementById('modalColorDot').textContent = a.name.slice(0,2);
+      document.getElementById('modalAgentName').textContent = `${a.name} (${a.gender === 'female' ? '♀ Ayol' : '♂ Erkak'})`;
+      document.getElementById('modalAgentRole').textContent = a.role;
+      const hist = a.history || [];
+      document.getElementById('modalHistory').innerHTML = hist.length
+        ? hist.map(h => `<div class="p-2 rounded-lg bg-slate-900/80 border border-slate-800 text-slate-300">• ${h}</div>`).join('')
+        : `<div class="text-slate-500 py-2">Hali bajarilgan vazifa yo'q.</div>`;
+      document.getElementById('agentModal').classList.remove('hidden');
+    }
+
+    function startReactorAnimation() {
+      const canvas = document.getElementById('reactorCanvas');
+      const ctx = canvas.getContext('2d');
+      let angle = 0;
+      function draw() {
+        const w = canvas.width, h = canvas.height, cx = w/2, cy = h/2;
+        ctx.clearRect(0, 0, w, h);
+        const ag = state.agents.find(a => a.id === state.selectedAgentId);
+        const primary = state.hudPhase === 'listening' ? '#fb7185' : (ag ? ag.color : '#38bdf8');
+        angle += state.hudPhase === 'thinking' ? 0.045 : 0.014;
+        const grad = ctx.createRadialGradient(cx, cy, 16, cx, cy, 105);
+        grad.addColorStop(0, primary + '55'); grad.addColorStop(1, 'transparent');
+        ctx.fillStyle = grad; ctx.beginPath(); ctx.arc(cx, cy, 105, 0, Math.PI*2); ctx.fill();
+        ctx.save(); ctx.translate(cx, cy); ctx.rotate(angle);
+        ctx.strokeStyle = primary + 'aa'; ctx.lineWidth = 2; ctx.setLineDash([12, 8]);
+        ctx.beginPath(); ctx.arc(0, 0, 86, 0, Math.PI*2); ctx.stroke(); ctx.restore();
+        ctx.save(); ctx.translate(cx, cy); ctx.rotate(-angle*1.4);
+        ctx.strokeStyle = primary; ctx.lineWidth = 3; ctx.setLineDash([26, 16, 8, 16]);
+        ctx.beginPath(); ctx.arc(0, 0, 66, 0, Math.PI*2); ctx.stroke(); ctx.restore();
+        ctx.beginPath(); ctx.arc(cx, cy, 38, 0, Math.PI*2); ctx.strokeStyle = primary; ctx.lineWidth = 2.5; ctx.stroke();
+        requestAnimationFrame(draw);
+      }
+      draw();
+    }
+
+    // Listeners
+    document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+    document.getElementById('cmdForm').addEventListener('submit', e => { e.preventDefault(); const i = document.getElementById('cmdInput'); const v = i.value; i.value = ''; executeCommand(v); });
+    document.getElementById('btnMic').addEventListener('click', toggleVoiceInput);
+    document.getElementById('btnAssembleTop').addEventListener('click', runAssemble);
+    document.getElementById('btnEvolveTop').addEventListener('click', () => runEvolve(null));
+    document.getElementById('btnEvolveAll').addEventListener('click', () => runEvolve(null));
+    document.getElementById('btnClearLog').addEventListener('click', async () => { state.logs = []; renderLogs(); try { await fetch('/api/tasks', { method: 'DELETE' }); await loadAllData(); } catch(e) {} });
+    document.getElementById('btnToggleEventForm').addEventListener('click', () => document.getElementById('eventForm').classList.toggle('hidden'));
+    document.getElementById('eventForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const t = document.getElementById('evTime').value.trim(), title = document.getElementById('evTitle').value.trim();
+      await fetch('/api/events', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ event_time: t, title }) });
+      document.getElementById('evTime').value = ''; document.getElementById('evTitle').value = '';
+      document.getElementById('eventForm').classList.add('hidden');
+      await loadAllData();
+    });
+    document.getElementById('calendarList').addEventListener('click', async e => {
+      const btn = e.target.closest('[data-del-ev]'); if (!btn) return;
+      await fetch(`/api/events/${btn.dataset.delEv}`, { method: 'DELETE' }); await loadAllData();
+    });
+    document.getElementById('agentStrip').addEventListener('click', e => {
+      const btn = e.target.closest('[data-select-agent]'); if (!btn) return;
+      state.selectedAgentId = btn.dataset.selectAgent;
+      const a = state.agents.find(x => x.id === state.selectedAgentId);
+      if (a) { document.getElementById('activeAgentTitle').textContent = a.name; document.getElementById('activeAgentTitle').style.color = a.color; }
+      renderAgentStrip();
+    });
+    document.getElementById('officeGrid').addEventListener('click', e => { const c = e.target.closest('[data-open-cabinet]'); if (c) openAgentModal(c.dataset.openCabinet); });
+    document.getElementById('agentSearch').addEventListener('input', renderOfficeGrid);
+    document.getElementById('btnCloseModal').addEventListener('click', () => document.getElementById('agentModal').classList.add('hidden'));
+    document.getElementById('btnModalEvolve').addEventListener('click', () => { const id = state.modalAgentId; document.getElementById('agentModal').classList.add('hidden'); runEvolve(id); });
+    document.getElementById('btnModalTestVoice').addEventListener('click', () => {
+      const a = state.agents.find(x => x.id === state.modalAgentId);
+      if (a) speakText(`Salom, men ${a.name} agentiman. Sizning topshiriqlaringizni bajarishga tayyorman.`, a.id);
+    });
+    document.getElementById('modalTaskForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const v = document.getElementById('modalTaskInput').value.trim(); const id = state.modalAgentId;
+      document.getElementById('modalTaskInput').value = ''; document.getElementById('agentModal').classList.add('hidden');
+      switchTab('hud'); executeCommand(v, id);
+    });
+    document.getElementById('selProvider').addEventListener('change', e => { state.provider = e.target.value; savePrefs(); showToast(`Provayder: ${state.provider.toUpperCase()}`); });
+    document.getElementById('selLang').addEventListener('change', e => { state.lang = e.target.value; savePrefs(); showToast(`Til o'zgartirildi: ${state.lang}`); });
+    document.getElementById('selVoiceEngine').addEventListener('change', e => { state.voiceEngine = e.target.value; savePrefs(); showToast(`Ovoz dvigateli: ${state.voiceEngine}`); });
+    document.getElementById('toggleTts').addEventListener('click', () => { state.ttsEnabled = !state.ttsEnabled; savePrefs(); renderSettingsUI(); });
+    document.getElementById('agentVoicesList').addEventListener('change', async e => {
+      const sel = e.target.closest('[data-gender-agent]'); if (!sel) return;
+      const aid = sel.dataset.genderAgent; const gender = sel.value;
+      await fetch(`/api/agents/${aid}/gender`, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ gender }) });
+      await loadAllData();
+      showToast(`${aid.toUpperCase()} ovozi ${gender === 'female' ? 'Ayol' : 'Erkak'} qilib saqlandi`);
+    });
+    document.getElementById('agentVoicesList').addEventListener('click', e => {
+      const btn = e.target.closest('[data-test-agent-voice]'); if (!btn) return;
+      const a = state.agents.find(x => x.id === btn.dataset.testAgentVoice);
+      const samples = {
+        'uz-UZ': `Salom, men ${a.name}. Ovoz tizimi muvaffaqiyatli ishlamoqda.`,
+        'ru-RU': `Привет, я агент ${a.name}. Голосовая система успешно работает.`,
+        'en-US': `Hello, I am agent ${a.name}. Voice system is online.`
+      };
+      speakText(samples[state.lang] || samples['uz-UZ'], a.id);
+    });
+    document.getElementById('btnCheckHealth').addEventListener('click', async () => {
+      const box = document.getElementById('healthBox'); box.classList.remove('hidden');
+      const d = await (await fetch('/api/health')).json();
+      box.textContent = `v${d.version} | Gemini 3.0: ${d.gemini_set ? 'OK' : 'YOQ'} | OpenAI: ${d.openai_set ? 'OK' : 'YOQ'} | Claude: ${d.claude_set ? 'OK' : 'YOQ'} | ElevenLabs: ${d.elevenlabs ? 'OK' : 'YOQ'} | Telegram: ${d.telegram ? 'OK' : 'YOQ'}`;
+    });
+
+    setInterval(() => { document.getElementById('hudClock').textContent = new Date().toTimeString().slice(0, 8); }, 1000);
+    window.addEventListener('load', () => { if (window.lucide) window.lucide.createIcons(); startReactorAnimation(); loadAllData(); });
+  </script>
+</body>
+</html>
